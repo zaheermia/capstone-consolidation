@@ -28,7 +28,13 @@ GROUP_PERMISSIONS = {
 
 
 def get_group(name):
-    """Gets a role's group and gives it its permissions if it has none."""
+    """Gets a role's group and gives it its permissions if it has none.
+
+    :param name: The group name, e.g. 'Reader'.
+    :type name: str
+    :return: The group for that role.
+    :rtype: Group
+    """
     group, created = Group.objects.get_or_create(name=name)
     if created or not group.permissions.exists():
         permissions = Permission.objects.filter(
@@ -44,6 +50,9 @@ def set_up_role(user):
 
     Only readers can have subscriptions, so they are emptied for
     everyone else (the 'None' value from the task).
+
+    :param user: The user to set up.
+    :type user: CustomUser
     """
     group = get_group(user.role.capitalize())
     user.groups.set([group])
@@ -79,6 +88,11 @@ def visible_publishers(user):
     Readers (and visitors) see all of them so they can subscribe.
     Editors and journalists only see the ones they work for.
     A publisher account only sees its own.
+
+    :param user: The logged in user (or a visitor).
+    :type user: CustomUser
+    :return: The publishers they can see.
+    :rtype: QuerySet
     """
     # imported here so models.py and this file don't import each other
     from ..models import Publisher
@@ -108,7 +122,15 @@ def articles_for_editor(articles, editor):
 
 
 def can_approve(user, article):
-    """True if the user is an editor of the article's publisher."""
+    """Checks if the user is an editor of the article's publisher.
+
+    :param user: The logged in user.
+    :type user: CustomUser
+    :param article: The article to approve.
+    :type article: Article
+    :return: True if they can approve it.
+    :rtype: bool
+    """
     if not user.has_perm('news.approve_article'):
         return False
     return works_for(user, article.publisher)
@@ -129,6 +151,13 @@ def can_change(user, article_or_newsletter):
 
     Journalists can only change their own. Editors can change the ones
     from publishers they work for.
+
+    :param user: The logged in user.
+    :type user: CustomUser
+    :param article_or_newsletter: The item to edit or delete.
+    :type article_or_newsletter: Article or Newsletter
+    :return: True if they can change it.
+    :rtype: bool
     """
     model_name = article_or_newsletter._meta.model_name
     if not user.has_perm(f'news.change_{model_name}'):
@@ -139,8 +168,18 @@ def can_change(user, article_or_newsletter):
 
 
 def can_view_article(user, article):
-    """Approved articles are for everyone. Unapproved ones are only for
-    the author and the editors who look after them."""
+    """Checks if the user can see an article.
+
+    Approved articles are for everyone. Unapproved ones are only for
+    the author and the editors who look after them.
+
+    :param user: The logged in user (or a visitor).
+    :type user: CustomUser
+    :param article: The article to view.
+    :type article: Article
+    :return: True if they can see it.
+    :rtype: bool
+    """
     if article.approved:
         return True
     if not user.is_authenticated:
@@ -149,7 +188,13 @@ def can_view_article(user, article):
 
 
 def subscribed_articles(reader):
-    """Approved articles from the reader's publishers and journalists."""
+    """Gets approved articles from the reader's publishers and journalists.
+
+    :param reader: The logged in reader.
+    :type reader: CustomUser
+    :return: The approved articles they follow.
+    :rtype: QuerySet
+    """
     # imported here so models.py and this file don't import each other
     from ..models import Article
 
