@@ -10,7 +10,13 @@ from rest_framework.authtoken.models import Token
 
 
 def get_subscribers(article):
-    """Gets the readers who follow the article's journalist or publisher."""
+    """Gets the readers who follow the article's journalist or publisher.
+
+    :param article: The approved article.
+    :type article: Article
+    :return: Readers with an email who are subscribed.
+    :rtype: QuerySet
+    """
     # imported here so models.py and this file don't import each other
     from ..models import CustomUser
 
@@ -27,7 +33,10 @@ def get_subscribers(article):
 def email_subscribers(article):
     """Emails the approved article to its subscribers.
 
-    Returns how many people it was sent to.
+    :param article: The approved article.
+    :type article: Article
+    :return: How many people it was sent to (0 if it failed).
+    :rtype: int
     """
     emails = [user.email for user in get_subscribers(article)]
     if not emails:
@@ -59,7 +68,13 @@ def post_to_approved_api(article, approved_by):
 
     The token of the editor who approved it (or the journalist who
     published it) is used, so the endpoint knows who it was.
-    Returns True if it worked.
+
+    :param article: The approved article.
+    :type article: Article
+    :param approved_by: The user who approved or published it.
+    :type approved_by: CustomUser
+    :return: True if it worked, otherwise False.
+    :rtype: bool
     """
     if approved_by is None:
         print("Nobody approved it, so the article was not sent to the API.")
