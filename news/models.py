@@ -33,6 +33,7 @@ class Publisher(models.Model):
     )
 
     def __str__(self):
+        """Return the publisher name."""
         return self.name
 
 
@@ -73,6 +74,7 @@ class CustomUser(AbstractUser):
     # Newsletter: user.articles.all() and user.newsletters.all()
 
     def __str__(self):
+        """Return the username and role, e.g. "sam (Reader)"."""
         return f"{self.username} ({self.get_role_display()})"
 
     def save(self, *args, **kwargs):
@@ -112,6 +114,7 @@ class Article(models.Model):
         ]
 
     def __str__(self):
+        """Return the article title."""
         return self.title
 
 
@@ -143,4 +146,5 @@ class Newsletter(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
+        """Return the newsletter title."""
         return self.title
