@@ -11,18 +11,29 @@ When an article is approved (or a journalist publishes an independent
 article), a Django signal emails it to the subscribers and sends it to the
 app's own API at `/api/approved/`.
 
+You can run it in two ways:
+
+- **With venv** (uses MariaDB)
+- **With Docker** (uses SQLite, so no MariaDB is needed)
+
 ## What you need
 
-- Python 3.12 or newer (Django 6.1 needs it)
-- MariaDB running on your computer
 - Git
+- For venv: Python 3.12 or newer (Django 6.1 needs it) and MariaDB
+- For Docker: Docker Desktop (or Docker Playground)
 
-## How to run
+## Passwords and secret keys
+
+- No passwords or secret keys are in this repo.
+- The `.env` file is in `.gitignore`, so you have to make your own.
+- The steps below show how to make a secret key and what to put in `.env`.
+
+## How to run with venv
 
 1. Clone the project and go into its folder:
    ```
-   git clone https://github.com/zaheermia/news-application.git
-   cd news-application
+   git clone https://github.com/zaheermia/capstone-consolidation.git
+   cd capstone-consolidation
    ```
 
 2. Open the MariaDB shell (it asks for your MariaDB root password):
@@ -72,6 +83,61 @@ app's own API at `/api/approved/`.
    ```
 
 9. Go to http://127.0.0.1:8000/
+
+## How to run with Docker
+
+Docker uses SQLite instead of MariaDB, so you don't need a `.env` file.
+The database starts empty, so register new users when it's running.
+
+1. Clone the project and go into its folder:
+   ```
+   git clone https://github.com/zaheermia/capstone-consolidation.git
+   cd capstone-consolidation
+   ```
+
+2. Make sure Docker Desktop is open and running.
+
+3. Build the image:
+   ```
+   docker build -t news-app .
+   ```
+
+4. Make a secret key and copy what it prints (any long random text works):
+   ```
+   python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+   ```
+
+5. Run the container with your secret key:
+   ```
+   docker run -p 8000:8000 -e SECRET_KEY=paste-the-secret-key-here news-app
+   ```
+
+6. Go to http://127.0.0.1:8000/
+
+7. Press `Ctrl + C` in the terminal to stop it.
+
+### On Docker Playground
+
+1. Go to https://labs.play-with-docker.com, log in and click **Add New Instance**.
+2. Clone the project and build the image (steps 1 and 3 above).
+3. Run it with `ALLOWED_HOSTS='*'`, because Playground gives the app its own
+   web address:
+   ```
+   docker run -p 8000:8000 -e SECRET_KEY=any-long-random-text -e ALLOWED_HOSTS='*' news-app
+   ```
+4. Click the **8000** button at the top of the page to open the app.
+
+## Documentation
+
+The code documentation was made with Sphinx from the docstrings.
+
+- Open `docs/_build/html/index.html` in your browser to read it.
+- To build it again (with the venv turned on):
+  ```
+  pip install sphinx
+  cd docs
+  make html
+  ```
 
 ## How the app works
 
