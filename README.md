@@ -20,7 +20,7 @@ You can run it in two ways:
 
 - Git
 - For venv: Python 3.12 or newer (Django 6.1 needs it) and MariaDB
-- For Docker: Docker Desktop (or Docker Playground)
+- For Docker: Docker Desktop
 
 ## Passwords and secret keys
 
@@ -115,17 +115,6 @@ The database starts empty, so register new users when it's running.
 6. Go to http://127.0.0.1:8000/
 
 7. Press `Ctrl + C` in the terminal to stop it.
-
-### On Docker Playground
-
-1. Go to https://labs.play-with-docker.com, log in and click **Add New Instance**.
-2. Clone the project and build the image (steps 1 and 3 above).
-3. Run it with `ALLOWED_HOSTS='*'`, because Playground gives the app its own
-   web address:
-   ```
-   docker run -p 8000:8000 -e SECRET_KEY=any-long-random-text -e ALLOWED_HOSTS='*' news-app
-   ```
-4. Click the **8000** button at the top of the page to open the app.
 
 ## Documentation
 
