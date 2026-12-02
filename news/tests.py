@@ -728,3 +728,72 @@ class PublisherAccountTests(NewsAPITestCase):
         self.client.force_login(self.journalist)
         response = self.client.get('/publishers/')
         self.assertEqual(response.status_code, 403)
+
+
+class ReviewerFixTests(NewsAPITestCase):
+    """Tests for the fixes from the reviewer's feedback."""
+
+    def test_register_rolls_back_if_publication_fails(self):
+        # if making the publication fails, the user must not be saved
+        with patch(
+            'news.forms.Publisher.objects.create',
+            side_effect=Exception('database error'),
+        ):
+            with self.assertRaises(Exception):
+                self.client.post('/register/', {
+                    'username': 'newowner',
+                    'email': 'newowner@example.com',
+                    'role': CustomUser.PUBLISHER,
+                    'password1': 'TestPass123!',
+                    'password2': 'TestPass123!',
+                    'publication_name': 'New Paper',
+                })
+        self.assertFalse(
+            CustomUser.objects.filter(username='newowner').exists()
+        )
+
+    def test_logout_with_get_is_not_allowed(self):
+        self.client.force_login(self.reader)
+        response = self.client.get('/logout/')
+        self.assertEqual(response.status_code, 405)
+        # still logged in
+        self.assertIn('_auth_user_id', self.client.session)
+
+    def test_logout_with_post_works(self):
+        self.client.force_login(self.reader)
+        response = self.client.post('/logout/')
+        self.assertRedirects(response, '/login/')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_login_goes_to_next_page(self):
+        response = self.client.post('/login/?next=/my-feed/', {
+            'username': 'reader', 'password': 'TestPass123!',
+        })
+        self.assertRedirects(response, '/my-feed/')
+
+    def test_login_ignores_unsafe_next_page(self):
+        response = self.client.post('/login/', {
+            'username': 'reader', 'password': 'TestPass123!',
+            'next': 'https://evil.example.com/',
+        })
+        self.assertRedirects(response, '/')
+
+    def test_role_not_set_up_again_on_normal_save(self):
+        with patch('news.functions.roles.set_up_role') as mock_set_up:
+            self.reader.last_login = None
+            self.reader.save(update_fields=['last_login'])
+        mock_set_up.assert_not_called()
+
+    def test_role_set_up_when_role_changes(self):
+        self.reader.role = CustomUser.JOURNALIST
+        self.reader.save()
+        self.assertTrue(self.reader.groups.filter(name='Journalist').exists())
+
+    def test_hidden_newsletter_page_is_not_found(self):
+        newsletter = Newsletter.objects.create(
+            title='Weekly', description='Best of the week',
+            author=self.journalist, publisher=self.publisher,
+        )
+        self.client.force_login(self.other_journalist)
+        response = self.client.get(f'/newsletters/{newsletter.id}/')
+        self.assertEqual(response.status_code, 404)
