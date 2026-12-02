@@ -1,6 +1,7 @@
 """Forms for the News app."""
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.db import transaction
 
 from .models import CustomUser, Article, Newsletter, Publisher
 
@@ -54,14 +55,22 @@ class RegisterForm(UserCreationForm):
         return cleaned_data
 
     def save(self, commit=True):
-        """Saves the user, and makes the publication for publishers."""
-        user = super().save(commit=commit)
-        if commit and user.role == CustomUser.PUBLISHER:
-            Publisher.objects.create(
-                owner=user,
-                name=self.cleaned_data['publication_name'],
-                description=self.cleaned_data['publication_description'],
-            )
+        """Saves the user, and makes the publication for publishers.
+
+        Both are saved in one transaction, so if making the publication
+        fails the new user is rolled back too.
+        """
+        if not commit:
+            return super().save(commit=False)
+
+        with transaction.atomic():
+            user = super().save(commit=True)
+            if user.role == CustomUser.PUBLISHER:
+                Publisher.objects.create(
+                    owner=user,
+                    name=self.cleaned_data['publication_name'],
+                    description=self.cleaned_data['publication_description'],
+                )
         return user
 
 
