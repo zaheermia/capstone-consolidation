@@ -617,14 +617,21 @@ class NewsletterTests(NewsAPITestCase):
         response = self.client.delete(
             f'/api/newsletters/{self.newsletter.id}/'
         )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        # they can't see it, so it's not found for them
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(
+            Newsletter.objects.filter(id=self.newsletter.id).exists()
+        )
 
     def test_other_journalist_cannot_change_newsletter(self):
         self.login(self.other_journalist)
         response = self.client.put(
             f'/api/newsletters/{self.newsletter.id}/', {'title': 'Mine now'}
         )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        # they can't see it, so it's not found for them
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.newsletter.refresh_from_db()
+        self.assertNotEqual(self.newsletter.title, 'Mine now')
 
     def test_editor_cannot_create_newsletter(self):
         self.login(self.editor)

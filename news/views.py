@@ -441,8 +441,14 @@ def my_newsletters(request):
 
 
 def newsletter_detail(request, newsletter_id):
-    """Shows one newsletter and its articles."""
-    newsletter = get_object_or_404(Newsletter, id=newsletter_id)
+    """Shows one newsletter and its articles.
+
+    Uses the same rule as the newsletter list, so a user can't open a
+    newsletter they aren't allowed to see (they get a 404).
+    """
+    newsletter = get_object_or_404(
+        visible_newsletters(request.user), id=newsletter_id
+    )
     return render(request, 'news/newsletter_detail.html', {
         'newsletter': newsletter,
         'articles': newsletter.articles.filter(approved=True),

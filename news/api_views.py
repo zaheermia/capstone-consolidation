@@ -10,7 +10,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from .models import Article, Newsletter
+from .models import Article
 from .serializers import (
     ArticleSerializer,
     NewsletterSerializer,
@@ -217,8 +217,14 @@ def newsletters(request):
 
 @api_view(['GET', 'PUT', 'DELETE'])
 def newsletter_detail(request, newsletter_id):
-    """GET shows one newsletter. PUT changes it. DELETE removes it."""
-    newsletter = get_object_or_404(Newsletter, id=newsletter_id)
+    """GET shows one newsletter. PUT changes it. DELETE removes it.
+
+    Uses the same rule as the newsletter list, so a user can't get a
+    newsletter they aren't allowed to see (they get a 404).
+    """
+    newsletter = get_object_or_404(
+        visible_newsletters(request.user), id=newsletter_id
+    )
 
     if request.method == 'GET':
         return Response(NewsletterSerializer(newsletter).data)

@@ -211,6 +211,7 @@ def visible_newsletters(user):
 
     Readers see all of them. Journalists see their own. Editors and
     publishers see the ones from their publishers.
+    This rule is used by the list, the detail page and the API.
     """
     # imported here so models.py and this file don't import each other
     from ..models import Newsletter
