@@ -73,8 +73,12 @@ def login_user(request):
     return render(request, 'news/login.html')
 
 
+@require_POST
 def logout_user(request):
-    """Logs the user out."""
+    """Logs the user out.
+
+    Only POST is allowed, so a link or image can't log someone out.
+    """
     logout(request)
     return redirect('login')
 
