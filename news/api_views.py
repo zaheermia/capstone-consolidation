@@ -3,6 +3,8 @@
 Log in with a token: POST your username and password to /api/token/,
 then send the header  Authorization: Token <your token>
 """
+import logging
+
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import api_view
@@ -27,6 +29,9 @@ from .functions.roles import (
     can_view_article,
     subscribed_articles,
 )
+
+# logger for this file (set up in LOGGING in settings.py)
+logger = logging.getLogger(__name__)
 
 
 def forbidden(message):
@@ -171,10 +176,10 @@ def approved_log(request):
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    # the "log" is printed in the terminal
-    print(
-        f"[APPROVED] Article {article.id} '{article.title}' "
-        f"by {data['author']} published by {request.user.username}"
+    # the "log" shows in the terminal
+    logger.info(
+        "[APPROVED] Article %s '%s' by %s published by %s",
+        article.id, article.title, data['author'], request.user.username,
     )
     return Response(
         {'message': 'Approved article logged.', 'article': data},

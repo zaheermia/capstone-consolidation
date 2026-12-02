@@ -192,6 +192,32 @@ APPROVED_API_URL = 'http://127.0.0.1:8000/api/approved/'
 LOGIN_URL = 'login'
 
 
+# Logging
+# messages from the news app (INFO and above) show in the terminal
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {
+            'format': '{levelname} {name}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+        },
+    },
+    'loggers': {
+        'news': {
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
+    },
+}
+
+
 # Faster password hashing, only when running the tests
 # (the normal hasher is slow on purpose, which makes the tests slow)
 if 'test' in sys.argv:
