@@ -77,12 +77,27 @@ class CustomUser(AbstractUser):
         """Return the username and role, e.g. "sam (Reader)"."""
         return f"{self.username} ({self.get_role_display()})"
 
+    def __init__(self, *args, **kwargs):
+        """Remembers the role the user had when they were loaded."""
+        super().__init__(*args, **kwargs)
+        # __dict__ is used so a deferred role field isn't loaded here
+        self._saved_role = self.__dict__.get('role')
+
     def save(self, *args, **kwargs):
-        """Saves the user, then puts them in the group for their role."""
+        """Saves the user, and sets up their group if it's needed.
+
+        The role is only set up for a new user or when the role changes,
+        not on every save (e.g. when Django updates last_login).
+        """
+        is_new = self._state.adding
+        role_changed = self.role != self._saved_role
         super().save(*args, **kwargs)
-        # imported here so the two files don't import each other
-        from .functions.roles import set_up_role
-        set_up_role(self)
+
+        if is_new or role_changed:
+            # imported here so the two files don't import each other
+            from .functions.roles import set_up_role
+            set_up_role(self)
+        self._saved_role = self.role
 
 
 class Article(models.Model):
