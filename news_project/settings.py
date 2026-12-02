@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -189,3 +190,11 @@ APPROVED_API_URL = 'http://127.0.0.1:8000/api/approved/'
 
 
 LOGIN_URL = 'login'
+
+
+# Faster password hashing, only when running the tests
+# (the normal hasher is slow on purpose, which makes the tests slow)
+if 'test' in sys.argv:
+    PASSWORD_HASHERS = [
+        'django.contrib.auth.hashers.MD5PasswordHasher',
+    ]
