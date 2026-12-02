@@ -3,12 +3,14 @@
 Log in with a token: POST your username and password to /api/token/,
 then send the header  Authorization: Token <your token>
 """
+import logging
+
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from .models import Article, Newsletter
+from .models import Article
 from .serializers import (
     ArticleSerializer,
     NewsletterSerializer,
@@ -27,6 +29,9 @@ from .functions.roles import (
     can_view_article,
     subscribed_articles,
 )
+
+# logger for this file (set up in LOGGING in settings.py)
+logger = logging.getLogger(__name__)
 
 
 def forbidden(message):
@@ -171,10 +176,10 @@ def approved_log(request):
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    # the "log" is printed in the terminal
-    print(
-        f"[APPROVED] Article {article.id} '{article.title}' "
-        f"by {data['author']} published by {request.user.username}"
+    # the "log" shows in the terminal
+    logger.info(
+        "[APPROVED] Article %s '%s' by %s published by %s",
+        article.id, article.title, data['author'], request.user.username,
     )
     return Response(
         {'message': 'Approved article logged.', 'article': data},
@@ -212,8 +217,14 @@ def newsletters(request):
 
 @api_view(['GET', 'PUT', 'DELETE'])
 def newsletter_detail(request, newsletter_id):
-    """GET shows one newsletter. PUT changes it. DELETE removes it."""
-    newsletter = get_object_or_404(Newsletter, id=newsletter_id)
+    """GET shows one newsletter. PUT changes it. DELETE removes it.
+
+    Uses the same rule as the newsletter list, so a user can't get a
+    newsletter they aren't allowed to see (they get a 404).
+    """
+    newsletter = get_object_or_404(
+        visible_newsletters(request.user), id=newsletter_id
+    )
 
     if request.method == 'GET':
         return Response(NewsletterSerializer(newsletter).data)

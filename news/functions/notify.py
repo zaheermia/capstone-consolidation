@@ -2,11 +2,17 @@
 
 They are called by the signal in signals.py.
 """
+import logging
+from smtplib import SMTPException
+
 import requests
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db.models import Q
 from rest_framework.authtoken.models import Token
+
+# logger for this file (set up in LOGGING in settings.py)
+logger = logging.getLogger(__name__)
 
 
 def get_subscribers(article):
@@ -56,9 +62,9 @@ def email_subscribers(article):
     )
     try:
         message.send()
-    except Exception as error:
+    except (SMTPException, OSError) as error:
         # the approval still counts even if the email fails
-        print(f"Could not email subscribers: {error}")
+        logger.error("Could not email subscribers: %s", error)
         return 0
     return len(emails)
 
@@ -77,7 +83,9 @@ def post_to_approved_api(article, approved_by):
     :rtype: bool
     """
     if approved_by is None:
-        print("Nobody approved it, so the article was not sent to the API.")
+        logger.warning(
+            "Nobody approved it, so the article was not sent to the API."
+        )
         return False
 
     token, created = Token.objects.get_or_create(user=approved_by)
@@ -95,10 +103,12 @@ def post_to_approved_api(article, approved_by):
             timeout=5,
         )
     except requests.RequestException as error:
-        print(f"Could not reach /api/approved/: {error}")
+        logger.error("Could not reach /api/approved/: %s", error)
         return False
 
     if response.status_code != 201:
-        print(f"/api/approved/ sent back {response.status_code}")
+        logger.warning(
+            "/api/approved/ sent back %s", response.status_code
+        )
         return False
     return True

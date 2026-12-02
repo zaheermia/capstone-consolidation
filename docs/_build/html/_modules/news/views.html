@@ -37,6 +37,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">login_required</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">HttpResponseForbidden</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.shortcuts</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span><span class="p">,</span> <span class="n">redirect</span><span class="p">,</span> <span class="n">get_object_or_404</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.utils.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">url_has_allowed_host_and_scheme</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.views.decorators.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">require_POST</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.forms</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -96,29 +97,61 @@
 
 
 
+<div class="viewcode-block" id="safe_next_url">
+<a class="viewcode-back" href="../../news.html#news.views.safe_next_url">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">safe_next_url</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Gets the ?next= page, but only if it's on this website.</span>
+
+<span class="sd">    :param request: The current request.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :return: The next URL, or an empty string if it's missing or unsafe.</span>
+<span class="sd">    :rtype: str</span>
+<span class="sd">    """</span>
+    <span class="n">next_url</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'next'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">GET</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'next'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+    <span class="c1"># stops redirects to other websites</span>
+    <span class="k">if</span> <span class="n">url_has_allowed_host_and_scheme</span><span class="p">(</span>
+        <span class="n">next_url</span><span class="p">,</span>
+        <span class="n">allowed_hosts</span><span class="o">=</span><span class="p">{</span><span class="n">request</span><span class="o">.</span><span class="n">get_host</span><span class="p">()},</span>
+        <span class="n">require_https</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">is_secure</span><span class="p">(),</span>
+    <span class="p">):</span>
+        <span class="k">return</span> <span class="n">next_url</span>
+    <span class="k">return</span> <span class="s1">''</span></div>
+
+
+
 <div class="viewcode-block" id="login_user">
 <a class="viewcode-back" href="../../news.html#news.views.login_user">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">login_user</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Logs the user in."""</span>
+<span class="w">    </span><span class="sd">"""Logs the user in.</span>
+
+<span class="sd">    After logging in it goes back to the ?next= page (if it's safe),</span>
+<span class="sd">    otherwise to the home page.</span>
+<span class="sd">    """</span>
+    <span class="n">next_url</span> <span class="o">=</span> <span class="n">safe_next_url</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s1">'POST'</span><span class="p">:</span>
         <span class="n">username</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'username'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
         <span class="n">password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'password'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
         <span class="n">user</span> <span class="o">=</span> <span class="n">authenticate</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span> <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">login</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s1">'home'</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">next_url</span> <span class="ow">or</span> <span class="s1">'home'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s1">'news/login.html'</span><span class="p">,</span> <span class="p">{</span>
             <span class="s1">'error'</span><span class="p">:</span> <span class="s1">'Invalid username or password.'</span><span class="p">,</span>
             <span class="s1">'username'</span><span class="p">:</span> <span class="n">username</span><span class="p">,</span>
+            <span class="s1">'next'</span><span class="p">:</span> <span class="n">next_url</span><span class="p">,</span>
         <span class="p">})</span>
-    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s1">'news/login.html'</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s1">'news/login.html'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'next'</span><span class="p">:</span> <span class="n">next_url</span><span class="p">})</span></div>
 
 
 
 <div class="viewcode-block" id="logout_user">
 <a class="viewcode-back" href="../../news.html#news.views.logout_user">[docs]</a>
+<span class="nd">@require_POST</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">logout_user</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Logs the user out."""</span>
+<span class="w">    </span><span class="sd">"""Logs the user out.</span>
+
+<span class="sd">    Only POST is allowed, so a link or image can't log someone out.</span>
+<span class="sd">    """</span>
     <span class="n">logout</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s1">'login'</span><span class="p">)</span></div>
 
@@ -515,8 +548,14 @@
 <div class="viewcode-block" id="newsletter_detail">
 <a class="viewcode-back" href="../../news.html#news.views.newsletter_detail">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">newsletter_detail</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">newsletter_id</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Shows one newsletter and its articles."""</span>
-    <span class="n">newsletter</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">Newsletter</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="n">newsletter_id</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">"""Shows one newsletter and its articles.</span>
+
+<span class="sd">    Uses the same rule as the newsletter list, so a user can't open a</span>
+<span class="sd">    newsletter they aren't allowed to see (they get a 404).</span>
+<span class="sd">    """</span>
+    <span class="n">newsletter</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span>
+        <span class="n">visible_newsletters</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">),</span> <span class="nb">id</span><span class="o">=</span><span class="n">newsletter_id</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s1">'news/newsletter_detail.html'</span><span class="p">,</span> <span class="p">{</span>
         <span class="s1">'newsletter'</span><span class="p">:</span> <span class="n">newsletter</span><span class="p">,</span>
         <span class="s1">'articles'</span><span class="p">:</span> <span class="n">newsletter</span><span class="o">.</span><span class="n">articles</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">approved</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>

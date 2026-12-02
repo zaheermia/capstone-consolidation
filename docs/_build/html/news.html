@@ -223,6 +223,8 @@ Editors (approving) and journalists (publishing) post here.</p>
 <dt class="sig sig-object py" id="news.api_views.newsletter_detail">
 <span class="sig-prename descclassname"><span class="pre">news.api_views.</span></span><span class="sig-name descname"><span class="pre">newsletter_detail</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/api_views.html#newsletter_detail"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.api_views.newsletter_detail" title="Link to this definition">¶</a></dt>
 <dd><p>GET shows one newsletter. PUT changes it. DELETE removes it.</p>
+<p>Uses the same rule as the newsletter list, so a user can’t get a
+newsletter they aren’t allowed to see (they get a 404).</p>
 </dd></dl>
 
 <dl class="py function">
@@ -498,6 +500,8 @@ them. The signal does the rest, the same as approval.</p>
 <dt class="sig sig-object py" id="news.forms.RegisterForm.save">
 <span class="sig-name descname"><span class="pre">save</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">commit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/forms.html#RegisterForm.save"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.forms.RegisterForm.save" title="Link to this definition">¶</a></dt>
 <dd><p>Saves the user, and makes the publication for publishers.</p>
+<p>Both are saved in one transaction, so if making the publication
+fails the new user is rolled back too.</p>
 </dd></dl>
 
 </dd></dl>
@@ -895,7 +899,9 @@ object the first time, the query is executed.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="news.models.CustomUser.save">
 <span class="sig-name descname"><span class="pre">save</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/models.html#CustomUser.save"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.models.CustomUser.save" title="Link to this definition">¶</a></dt>
-<dd><p>Saves the user, then puts them in the group for their role.</p>
+<dd><p>Saves the user, and sets up their group if it’s needed.</p>
+<p>The role is only set up for a new user or when the role changes,
+not on every save (e.g. when Django updates last_login).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1480,12 +1486,15 @@ emailed to subscribers and sent to our own /api/approved/ endpoint.</p>
 <dt class="sig sig-object py" id="news.views.login_user">
 <span class="sig-prename descclassname"><span class="pre">news.views.</span></span><span class="sig-name descname"><span class="pre">login_user</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/views.html#login_user"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.views.login_user" title="Link to this definition">¶</a></dt>
 <dd><p>Logs the user in.</p>
+<p>After logging in it goes back to the ?next= page (if it’s safe),
+otherwise to the home page.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="news.views.logout_user">
 <span class="sig-prename descclassname"><span class="pre">news.views.</span></span><span class="sig-name descname"><span class="pre">logout_user</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/views.html#logout_user"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.views.logout_user" title="Link to this definition">¶</a></dt>
 <dd><p>Logs the user out.</p>
+<p>Only POST is allowed, so a link or image can’t log someone out.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1516,6 +1525,8 @@ emailed to subscribers and sent to our own /api/approved/ endpoint.</p>
 <dt class="sig sig-object py" id="news.views.newsletter_detail">
 <span class="sig-prename descclassname"><span class="pre">news.views.</span></span><span class="sig-name descname"><span class="pre">newsletter_detail</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">newsletter_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/views.html#newsletter_detail"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.views.newsletter_detail" title="Link to this definition">¶</a></dt>
 <dd><p>Shows one newsletter and its articles.</p>
+<p>Uses the same rule as the newsletter list, so a user can’t open a
+newsletter they aren’t allowed to see (they get a 404).</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1563,6 +1574,23 @@ them. The signal then emails and posts it, the same as approval.</p>
 <dt class="sig sig-object py" id="news.views.review_articles">
 <span class="sig-prename descclassname"><span class="pre">news.views.</span></span><span class="sig-name descname"><span class="pre">review_articles</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/views.html#review_articles"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.views.review_articles" title="Link to this definition">¶</a></dt>
 <dd><p>Shows the editor the articles from their publishers to approve.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="news.views.safe_next_url">
+<span class="sig-prename descclassname"><span class="pre">news.views.</span></span><span class="sig-name descname"><span class="pre">safe_next_url</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/views.html#safe_next_url"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.views.safe_next_url" title="Link to this definition">¶</a></dt>
+<dd><p>Gets the ?next= page, but only if it’s on this website.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>request</strong> (<em>HttpRequest</em>) – The current request.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The next URL, or an empty string if it’s missing or unsafe.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
