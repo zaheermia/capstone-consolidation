@@ -4,6 +4,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import (
@@ -57,20 +58,45 @@ def register_user(request):
     return render(request, 'news/register.html', {'form': form})
 
 
+def safe_next_url(request):
+    """Gets the ?next= page, but only if it's on this website.
+
+    :param request: The current request.
+    :type request: HttpRequest
+    :return: The next URL, or an empty string if it's missing or unsafe.
+    :rtype: str
+    """
+    next_url = request.POST.get('next') or request.GET.get('next', '')
+    # stops redirects to other websites
+    if url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return next_url
+    return ''
+
+
 def login_user(request):
-    """Logs the user in."""
+    """Logs the user in.
+
+    After logging in it goes back to the ?next= page (if it's safe),
+    otherwise to the home page.
+    """
+    next_url = safe_next_url(request)
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            return redirect('home')
+            return redirect(next_url or 'home')
         return render(request, 'news/login.html', {
             'error': 'Invalid username or password.',
             'username': username,
+            'next': next_url,
         })
-    return render(request, 'news/login.html')
+    return render(request, 'news/login.html', {'next': next_url})
 
 
 @require_POST
