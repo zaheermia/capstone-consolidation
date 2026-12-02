@@ -152,7 +152,12 @@ each account.
 8. **The reader reads it.** Log in as the reader and open **My Feed**.
 9. **Newsletters.** The journalist makes one with **New Newsletter** and sees
    theirs under **My Newsletters**. Editors can edit or delete the ones from
-   their publishers. Everyone else can read them.
+   their publishers.
+   - Who can see a newsletter: readers and visitors see all of them,
+     journalists see their own, editors and publishers see the ones from
+     their publishers.
+   - The same rule is used on the list, the newsletter page and the API.
+     If you can't see a newsletter in the list, opening its link gives a 404.
 
 ### What each role can see
 
@@ -186,7 +191,7 @@ Authorization: Token <your token>
 | POST | `/api/articles/<id>/publish/` | the journalist, for their own independent article |
 | POST | `/api/approved/` | editors and journalists (used by the signal) |
 | GET / POST | `/api/newsletters/` | view: by role, create: journalists |
-| GET / PUT / DELETE | `/api/newsletters/<id>/` | view: all, change: own journalist and its editors |
+| GET / PUT / DELETE | `/api/newsletters/<id>/` | view: by role (same as the list), change: own journalist and its editors |
 | GET | `/api/publishers/` | readers see all, staff see their own |
 
 More detail is in `Planning/api.md`.
