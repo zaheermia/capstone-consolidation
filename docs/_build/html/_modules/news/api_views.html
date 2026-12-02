@@ -36,12 +36,14 @@
 <span class="sd">Log in with a token: POST your username and password to /api/token/,</span>
 <span class="sd">then send the header  Authorization: Token &lt;your token&gt;</span>
 <span class="sd">"""</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.shortcuts</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_object_or_404</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework</span><span class="w"> </span><span class="kn">import</span> <span class="n">status</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">api_view</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework.response</span><span class="w"> </span><span class="kn">import</span> <span class="n">Response</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Article</span><span class="p">,</span> <span class="n">Newsletter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Article</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.serializers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ArticleSerializer</span><span class="p">,</span>
     <span class="n">NewsletterSerializer</span><span class="p">,</span>
@@ -60,6 +62,9 @@
     <span class="n">can_view_article</span><span class="p">,</span>
     <span class="n">subscribed_articles</span><span class="p">,</span>
 <span class="p">)</span>
+
+<span class="c1"># logger for this file (set up in LOGGING in settings.py)</span>
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="forbidden">
@@ -224,10 +229,10 @@
             <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_404_NOT_FOUND</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="c1"># the "log" is printed in the terminal</span>
-    <span class="nb">print</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">"[APPROVED] Article </span><span class="si">{</span><span class="n">article</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> '</span><span class="si">{</span><span class="n">article</span><span class="o">.</span><span class="n">title</span><span class="si">}</span><span class="s2">' "</span>
-        <span class="sa">f</span><span class="s2">"by </span><span class="si">{</span><span class="n">data</span><span class="p">[</span><span class="s1">'author'</span><span class="p">]</span><span class="si">}</span><span class="s2"> published by </span><span class="si">{</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">"</span>
+    <span class="c1"># the "log" shows in the terminal</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="s2">"[APPROVED] Article </span><span class="si">%s</span><span class="s2"> '</span><span class="si">%s</span><span class="s2">' by </span><span class="si">%s</span><span class="s2"> published by </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">article</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">article</span><span class="o">.</span><span class="n">title</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s1">'author'</span><span class="p">],</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">username</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
         <span class="p">{</span><span class="s1">'message'</span><span class="p">:</span> <span class="s1">'Approved article logged.'</span><span class="p">,</span> <span class="s1">'article'</span><span class="p">:</span> <span class="n">data</span><span class="p">},</span>
@@ -271,8 +276,14 @@
 <a class="viewcode-back" href="../../news.html#news.api_views.newsletter_detail">[docs]</a>
 <span class="nd">@api_view</span><span class="p">([</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'PUT'</span><span class="p">,</span> <span class="s1">'DELETE'</span><span class="p">])</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">newsletter_detail</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">newsletter_id</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""GET shows one newsletter. PUT changes it. DELETE removes it."""</span>
-    <span class="n">newsletter</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">Newsletter</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="n">newsletter_id</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">"""GET shows one newsletter. PUT changes it. DELETE removes it.</span>
+
+<span class="sd">    Uses the same rule as the newsletter list, so a user can't get a</span>
+<span class="sd">    newsletter they aren't allowed to see (they get a 404).</span>
+<span class="sd">    """</span>
+    <span class="n">newsletter</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span>
+        <span class="n">visible_newsletters</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">),</span> <span class="nb">id</span><span class="o">=</span><span class="n">newsletter_id</span>
+    <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s1">'GET'</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">NewsletterSerializer</span><span class="p">(</span><span class="n">newsletter</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>

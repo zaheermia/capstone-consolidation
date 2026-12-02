@@ -115,14 +115,29 @@
 <span class="w">        </span><span class="sd">"""Return the username and role, e.g. "sam (Reader)"."""</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">get_role_display</span><span class="p">()</span><span class="si">}</span><span class="s2">)"</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Remembers the role the user had when they were loaded."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="c1"># __dict__ is used so a deferred role field isn't loaded here</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_saved_role</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'role'</span><span class="p">)</span>
+
 <div class="viewcode-block" id="CustomUser.save">
 <a class="viewcode-back" href="../../news.html#news.forms.CustomUser.save">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Saves the user, then puts them in the group for their role."""</span>
+<span class="w">        </span><span class="sd">"""Saves the user, and sets up their group if it's needed.</span>
+
+<span class="sd">        The role is only set up for a new user or when the role changes,</span>
+<span class="sd">        not on every save (e.g. when Django updates last_login).</span>
+<span class="sd">        """</span>
+        <span class="n">is_new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="o">.</span><span class="n">adding</span>
+        <span class="n">role_changed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">role</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_saved_role</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="c1"># imported here so the two files don't import each other</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.functions.roles</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_up_role</span>
-        <span class="n">set_up_role</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+        <span class="k">if</span> <span class="n">is_new</span> <span class="ow">or</span> <span class="n">role_changed</span><span class="p">:</span>
+            <span class="c1"># imported here so the two files don't import each other</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">.functions.roles</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_up_role</span>
+            <span class="n">set_up_role</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_saved_role</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">role</span></div>
 </div>
 
 
